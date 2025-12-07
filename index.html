@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loanwords Quest – Versão Aula + Quiz</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body, html {
+      font-family: 'Arial', sans-serif;
+      height: 100%;
+      background: #1e1f29;
+      color: #f0f0f0;
+    }
+    #app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 600px;
+      background: #2a2b37;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+    .screen.active {
+      display: block;
+    }
+    h1 {
+      font-size: 2.4rem;
+      margin-bottom: 20px;
+      text-align: center;
+      color: #ffcc00;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.7);
+    }
+    p {
+      font-size: 1.1rem;
+      line-height: 1.4;
+      margin-bottom: 20px;
+    }
+    button {
+      background: #4e54c8;
+      background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);
+      border: none;
+      color: white;
+      padding: 14px 22px;
+      margin: 8px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:hover {
+      transform: scale(1.05);
+      opacity: 0.9;
+    }
+    .answers {
+      display: flex;
+      flex-direction: column;
+    }
+    .answers button {
+      text-align: left;
+      margin-bottom: 10px;
+    }
+    .score {
+      font-size: 1.2rem;
+      text-align: center;
+      margin-top: 20px;
+    }
+    .drag-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .drag-word {
+      background: #6c6f85;
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: grab;
+    }
+    .dropzone {
+      background: #3b3d4a;
+      padding: 16px;
+      border: 2px dashed #777;
+      border-radius: 8px;
+      min-height: 60px;
+      margin: 10px 0;
+    }
+    .dropzone.correct {
+      border-color: #00c853;
+      background: #1e4620;
+    }
+    @media (max-width: 480px) {
+      .screen {
+        padding: 20px;
+      }
+      h1 {
+        font-size: 2rem;
+      }
+      button {
+        padding: 12px 18px;
+        font-size: 0.95rem;
+      }
+      p {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Tela de boas‑vindas -->
+    <div id="welcomeScreen" class="screen active">
+      <h1>Loanwords Quest</h1>
+      <p style="text-align:center; margin-bottom: 20px;">
+        Bem‑vindo! Vamos aprender sobre <strong>loanwords</strong> e praticar com um quiz + missão interativa.  
+        Clique em “Começar Jornada” para iniciar.
+      </p>
+      <button id="startBtn">Começar Jornada</button>
+    </div>
+
+    <!-- Tela de Aula + Quiz -->
+    <div id="quizScreen" class="screen">
+      <h1>📚 Aprenda e Responda</h1>
+      <div id="lessonContainer">
+        <p id="lessonText"></p>
+        <button id="nextToQuestionBtn">Entendi! Próxima</button>
+      </div>
+      <div id="questionContainer" class="hidden">
+        <p class="question" id="questionText"></p>
+        <div class="answers" id="answersContainer"></div>
+      </div>
+    </div>
+
+    <!-- Tela Matching Drag & Drop -->
+    <div id="matchScreen" class="screen">
+      <h1>🎯 Missão Matching</h1>
+      <p>Arraste as palavras usadas no Brasil para seus significados corretos em inglês:</p>
+      <div class="drag-container" id="dragWords"></div>
+      <div id="dropZones"></div>
+      <button id="finishMatchBtn">Finalizar Missão</button>
+    </div>
+
+    <!-- Tela de Resultado Final -->
+    <div id="resultScreen" class="screen">
+      <h1>Missão Concluída!</h1>
+      <p class="score" id="finalScore"></p>
+      <button id="restartBtn">Jogar de Novo</button>
+    </div>
+  </div>
+
+  <script>
+    // Dados com explicações + perguntas
+    const quizData = [
+      {
+        lesson: "Loanwords são palavras que o português “empresta” de outro idioma — especialmente quando não há uma palavra equivalente ou para representar ideias novas. Exemplos: download, notebook, fashion.",
+        question: "Qual das opções define corretamente o que é um loanword?",
+        answers: [
+          { text: "Uma palavra nova inventada no português", correct: false },
+          { text: "Uma palavra emprestada de outra língua", correct: true },
+          { text: "Uma gíria regional brasileira", correct: false }
+        ]
+      },
+      {
+        lesson: "Muitas loanwords surgem pelo contato entre línguas e culturas — especialmente hoje, com globalização e internet. Elas aparecem quando precisamos de um termo específico ou até por moda.",
+        question: "Por que usamos loanwords?",
+        answers: [
+          { text: "Para parecer mais moderno", correct: false },
+          { text: "Porque falta palavra equivalente em português", correct: true },
+          { text: "Para dificultar o entendimento de estrangeiros", correct: false }
+        ]
+      },
+      {
+        lesson: "Exemplos comuns no Brasil: fashion, notebook, download, shopping, designer. Essas palavras são usadas mesmo na fala e na escrita do dia a dia.",
+        question: "Qual destas palavras é considerada loanword usada no Brasil?",
+        answers: [
+          { text: "Casa", correct: false },
+          { text: "Fashion", correct: true },
+          { text: "Amarelo", correct: false }
+        ]
+      },
+      {
+        lesson: "Quando existe uma palavra equivalente em português, muitas vezes é preferível usá-la — para manter clareza e preservar o idioma. Evite usar loanwords sem necessidade.",
+        question: "Quando existe equivalente em português, o ideal é:",
+        answers: [
+          { text: "Usar a palavra em inglês", correct: false },
+          { text: "Preferir a palavra em português", correct: true },
+          { text: "Misturar as duas versões", correct: false }
+        ]
+      }
+    ];
+
+    const matchingItems = [
+      { id: "notebook", text: "Notebook", target: "Laptop / Computer" },
+      { id: "chip", text: "Chip", target: "SIM card" },
+      { id: "pen", text: "Pen drive", target: "Flash drive / USB drive" },
+      { id: "outdoor", text: "Outdoor", target: "Billboard / Outdoor advertising sign" }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const lessonContainer = document.getElementById("lessonContainer");
+    const lessonText = document.getElementById("lessonText");
+    const nextToQuestionBtn = document.getElementById("nextToQuestionBtn");
+    const questionContainer = document.getElementById("questionContainer");
+    const questionText = document.getElementById("questionText");
+    const answersContainer = document.getElementById("answersContainer");
+
+    const matchScreen = document.getElementById("matchScreen");
+    const dragWords = document.getElementById("dragWords");
+    const dropZones = document.getElementById("dropZones");
+    const finishMatchBtn = document.getElementById("finishMatchBtn");
+
+    const resultScreen = document.getElementById("resultScreen");
+    const finalScore = document.getElementById("finalScore");
+    const restartBtn = document.getElementById("restartBtn");
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      welcomeScreen.classList.remove("active");
+      quizScreen.classList.add("active");
+      showLesson();
+    });
+
+    nextToQuestionBtn.addEventListener("click", () => {
+      lessonContainer.style.display = "none";
+      questionContainer.classList.remove("hidden");
+      showQuestion();
+    });
+
+    function showLesson() {
+      const item = quizData[current];
+      lessonText.textContent = item.lesson;
+      lessonContainer.style.display = "block";
+      questionContainer.classList.add("hidden");
+    }
+
+    function showQuestion() {
+      const item = quizData[current];
+      questionText.textContent = item.question;
+      answersContainer.innerHTML = "";
+      item.answers.forEach(ans => {
+        const btn = document.createElement("button");
+        btn.textContent = ans.text;
+        btn.onclick = () => handleAnswer(ans.correct, btn);
+        answersContainer.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(isCorrect, btn) {
+      [...answersContainer.children].forEach(b => b.disabled = true);
+      if (isCorrect) {
+        btn.style.background = "#00c853";
+        score += 10;
+      } else {
+        btn.style.background = "#d32f2f";
+      }
+      setTimeout(() => {
+        current++;
+        if (current < quizData.length) {
+          lessonContainer.style.display = "block";
+          questionContainer.classList.add("hidden");
+          showLesson();
+        } else {
+          quizScreen.classList.remove("active");
+          startMatching();
+          matchScreen.classList.add("active");
+        }
+      }, 800);
+    }
+
+    function startMatching() {
+      dragWords.innerHTML = "";
+      dropZones.innerHTML = "";
+      matchingItems.forEach(item => {
+        const dw = document.createElement("div");
+        dw.classList.add("drag-word");
+        dw.setAttribute("draggable", true);
+        dw.id = item.id;
+        dw.textContent = item.text;
+        dw.addEventListener("dragstart", onDragStart);
+        dragWords.appendChild(dw);
+
+        const dz = document.createElement("div");
+        dz.classList.add("dropzone");
+        dz.setAttribute("data-target", item.target);
+        dz.textContent = item.target;
+        dropZones.appendChild(dz);
+      });
+      dropZones.addEventListener("dragover", ev => ev.preventDefault());
+      dropZones.addEventListener("drop", onDrop);
+    }
+
+    function onDragStart(ev) {
+      ev.dataTransfer.setData("text/plain", ev.target.id);
+    }
+
+    function onDrop(ev) {
+      ev.preventDefault();
+      const draggedId = ev.dataTransfer.getData("text/plain");
+      const draggedEl = document.getElementById(draggedId);
+      const dz = ev.target.closest(".dropzone");
+      if (!dz) return;
+      const expected = dz.getAttribute("data-target");
+      const actual = matchingItems.find(i => i.id === draggedId);
+      if (actual && actual.target === expected) {
+        dz.classList.add("correct");
+        dz.textContent = actual.text + " → " + expected;
+        draggedEl.remove();
+        dz.removeAttribute("data-target");
+        score += 5;
+      } else {
+        dz.style.borderColor = "#d32f2f";
+        setTimeout(() => {
+          dz.style.borderColor = "#777";
+        }, 600);
+      }
+    }
+
+    finishMatchBtn.addEventListener("click", () => {
+      matchScreen.classList.remove("active");
+      finalScore.textContent = `Sua pontuação total: ${score} pontos`;
+      resultScreen.classList.add("active");
+    });
+
+    restartBtn.addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>
